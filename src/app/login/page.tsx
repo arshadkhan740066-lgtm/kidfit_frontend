@@ -13,19 +13,33 @@ import {
   Rocket,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Zap,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { DEMO_MODE_ENV } from '@/lib/demo/config';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginAsDemo } = useAuth();
   const [mode, setMode] = useState<'email' | 'phone'>('email');
-  const [email, setEmail] = useState('admin@kidfit.in');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('KidFit@2026');
+  const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const handleEnterDemo = async () => {
+    setError('');
+    setDemoLoading(true);
+    try {
+      await loginAsDemo();
+    } catch (err: any) {
+      setError(err?.message || 'Unable to start demo mode.');
+      setDemoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,8 +144,15 @@ export default function LoginPage() {
         {/* Centered Form */}
         <div className="w-full max-w-[390px] mx-auto my-3">
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EAE2D7] shadow-[0_14px_40px_rgba(18,61,53,0.07)]">
-            <div className="w-9 h-9 rounded-xl bg-burgundy text-white font-heading font-extrabold text-xs flex items-center justify-center shadow-sm mb-3">
-              KF
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-9 h-9 rounded-xl bg-burgundy text-white font-heading font-extrabold text-xs flex items-center justify-center shadow-sm">
+                KF
+              </div>
+              {DEMO_MODE_ENV && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gold-soft border border-[#C9A45C]/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-burgundy">
+                  <Sparkles className="w-3 h-3 text-[#C9A45C]" /> Demo Mode
+                </span>
+              )}
             </div>
 
             <h2 className="text-[26px] font-extrabold text-forest tracking-tight leading-tight">
@@ -194,7 +215,7 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full h-11 rounded-xl border border-[#DFD6C9] bg-[#FCFBF8] focus:bg-white focus:border-forest focus:ring-4 focus:ring-forest/10 pl-10 pr-4 text-sm text-charcoal outline-none transition"
-                      placeholder="admin@kidfit.in"
+                      placeholder="you@company.com"
                     />
                   </div>
                 </div>
@@ -244,13 +265,33 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || demoLoading}
                 className="w-full h-11 mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7B1234] to-[#630C29] hover:from-[#6A0F2C] hover:to-[#4F0920] text-white text-sm font-semibold shadow-[0_8px_20px_rgba(123,18,52,0.28)] active:scale-[0.99] transition disabled:opacity-60"
               >
                 <LogIn className="w-4 h-4" />
                 {submitting ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
+
+            {/* Interactive Client Demo Entry */}
+            <div className="mt-4">
+              <div className="flex items-center gap-3 my-3">
+                <div className="h-px flex-1 bg-[#EFE8DE]" />
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-charcoal-muted">
+                  or preview instantly
+                </span>
+                <div className="h-px flex-1 bg-[#EFE8DE]" />
+              </div>
+              <button
+                type="button"
+                onClick={handleEnterDemo}
+                disabled={demoLoading || submitting}
+                className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-full border border-forest/25 bg-forest-50/70 hover:bg-forest hover:text-white text-forest text-xs font-bold transition disabled:opacity-60"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {demoLoading ? 'Launching Demo...' : 'Explore Interactive Demo'}
+              </button>
+            </div>
 
             {/* Trust Badges */}
             <div className="mt-5 pt-4 border-t border-[#EFE8DE] flex flex-wrap items-center justify-between gap-2 text-[10px] font-medium text-charcoal-muted">
@@ -267,9 +308,9 @@ export default function LoginPage() {
           </div>
 
           <p className="text-[11px] text-charcoal-muted/80 mt-4 text-center">
-            Dev login:{' '}
-            <span className="font-mono font-semibold text-forest">admin@kidfit.in</span> /{' '}
-            <span className="font-mono font-semibold text-forest">KidFit@2026</span>
+            {DEMO_MODE_ENV
+              ? 'Client preview uses fictional sample data stored only in your browser.'
+              : 'Use your assigned account credentials or launch the interactive demo.'}
           </p>
         </div>
 

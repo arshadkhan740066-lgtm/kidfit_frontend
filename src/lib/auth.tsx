@@ -16,11 +16,15 @@ import {
   setSession,
   StoredUser,
 } from './api';
+import { DEMO_MODE_ENV, isDemoMode, setDemoSessionActive } from './demo/config';
+import { loadDemoStore } from './demo/seed';
 
 interface AuthContextValue {
   user: StoredUser | null;
   loading: boolean;
+  isDemo: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginAsDemo: () => Promise<void>;
   logout: () => Promise<void>;
   setUserProfile: (updated: StoredUser) => void;
   can: (permission: string) => boolean;
@@ -31,13 +35,19 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<StoredUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
+    const demoActive = isDemoMode();
+    setIsDemo(demoActive);
+
     const token = getAccessToken();
     const cached = getStoredUser();
+
     if (!token) {
+      // In Vercel env-forced demo mode, keep login screen accessible so clients can click Enter Demo
       setUser(null);
       setLoading(false);
       if (pathname !== '/login') {
@@ -45,6 +55,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
+
+    if (demoActive) {
+      const demoStore = loadDemoStore();
+      setUser(demoStore.demoUser);
+      setLoading(false);
+      return;
+    }
+
     if (cached) setUser(cached);
     apiFetch<StoredUser>('/auth/me')
       .then((fresh) => {
@@ -72,16 +90,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       setSession(res.accessToken, res.refreshToken, res.user);
       setUser(res.user);
+      setIsDemo(isDemoMode());
       router.push('/');
     },
     [router],
   );
+
+  const loginAsDemo = useCallback(async () => {
+    setDemoSessionActive(true);
+    const demoStore = loadDemoStore();
+    setSession('demo-access-token', 'demo-refresh-token', demoStore.demoUser);
+    setUser(demoStore.demoUser);
+    setIsDemo(true);
+    await apiFetch('/auth/login', { method: 'POST', body: JSON.stringify({ demo: true }) }).catch(() => {});
+    router.push('/');
+  }, [router]);
 
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch {
       // ignore
+    }
+    if (!DEMO_MODE_ENV) {
+      setDemoSessionActive(false);
+      setIsDemo(false);
     }
     clearSession();
     setUser(null);
@@ -103,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, setUserProfile, can }}>
+    <AuthContext.Provider value={{ user, loading, isDemo, login, loginAsDemo, logout, setUserProfile, can }}>
       {children}
     </AuthContext.Provider>
   );

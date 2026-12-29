@@ -1,3 +1,6 @@
+import { isDemoMode } from './demo/config';
+import { demoApiFetch, demoDownloadCsv } from './demo/handler';
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api/v1';
 
@@ -63,6 +66,7 @@ export class ApiError extends Error {
 }
 
 async function tryRefresh(): Promise<boolean> {
+  if (isDemoMode()) return false;
   const rt = getRefreshToken();
   if (!rt) return false;
   try {
@@ -85,6 +89,10 @@ export async function apiFetch<T = any>(
   options: RequestInit = {},
   retry = true,
 ): Promise<T> {
+  if (isDemoMode()) {
+    return demoApiFetch<T>(path, options);
+  }
+
   const token = getAccessToken();
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
@@ -154,6 +162,10 @@ export function formatDate(value: string | Date | null | undefined): string {
 }
 
 export function downloadCsv(urlPath: string, filename: string) {
+  if (isDemoMode()) {
+    demoDownloadCsv(urlPath, filename);
+    return;
+  }
   const token = getAccessToken();
   fetch(`${API_BASE}${urlPath}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},

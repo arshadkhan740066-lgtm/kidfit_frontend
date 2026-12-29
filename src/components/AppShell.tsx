@@ -16,6 +16,7 @@ import {
   Package,
   Power,
   RotateCcw,
+  RotateCw,
   Search,
   Settings,
   ShieldCheck,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { apiFetch, formatINR } from '@/lib/api';
+import { resetDemoStore } from '@/lib/demo/seed';
 
 interface NavItem {
   label: string;
@@ -84,7 +86,7 @@ interface SearchResults {
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, logout, can } = useAuth();
+  const { user, loading, isDemo, logout, can } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -523,6 +525,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {isDemo && (
+              <div className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-gold-soft border border-[#C9A45C]/50 px-3 py-1 text-[11px] font-bold text-burgundy tracking-wide">
+                <span>DEMO MODE</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Reset all demo data back to the initial sample dataset?')) {
+                      resetDemoStore();
+                      window.location.reload();
+                    }
+                  }}
+                  title="Reset demo data"
+                  className="ml-0.5 rounded-full p-0.5 hover:bg-[#C9A45C]/25 transition"
+                >
+                  <RotateCw className="w-3 h-3" />
+                </button>
+              </div>
+            )}
             {/* Notifications */}
             <div ref={notifRef} className="relative">
               <button

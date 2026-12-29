@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/inventory/layout,_N_T_/inventory/page,_N_T_/inventory"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/a6395606b8c8630a022f6be93fcdbc89e9a8e414354cdbe55d532226ff8cd457/$/inventory",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/inventory/page"
+    },
+    "isFallback": false
+  }
+}
